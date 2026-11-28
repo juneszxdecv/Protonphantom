@@ -1,0 +1,12 @@
+[Desktop Entry]
+Type=Application
+Name=Proton Phantom
+Comment=Configure, diagnostique e proteja jogos Steam no Linux
+Comment[pt_BR]=Configure, diagnostique e proteja jogos Steam no Linux
+Comment[en_US]=Configure, diagnose and protect Steam games on Linux
+Exec=proton-phantom
+Icon=com.protonphantom.app
+Terminal=false
+Categories=Utility;
+Keywords=Steam;Proton;Linux;Steam Deck;Compatibility;
+StartupNotify=true

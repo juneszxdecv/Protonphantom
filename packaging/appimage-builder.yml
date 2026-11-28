@@ -1,0 +1,109 @@
+version: 1
+
+script:
+  - rm -rf AppDir
+  - mkdir -p AppDir/usr/lib/proton-phantom AppDir/usr/bin AppDir/usr/share/applications AppDir/usr/share/metainfo AppDir/usr/share/icons/hicolor/256x256/apps AppDir/usr/share/doc/proton-phantom
+  - cp -a "$SOURCE_DIR/../proton_phantom" AppDir/usr/lib/proton-phantom/
+  - rm -rf AppDir/usr/lib/proton-phantom/proton_phantom/__pycache__
+  - cp "$SOURCE_DIR/appimage-launcher.py" AppDir/usr/lib/proton-phantom/launcher.py
+  - cp "$SOURCE_DIR/helper.sh" AppDir/usr/lib/proton-phantom/helper.sh
+  - chmod +x AppDir/usr/lib/proton-phantom/helper.sh
+  - cp "$SOURCE_DIR/com.protonphantom.app.desktop" AppDir/usr/share/applications/
+  - cp "$SOURCE_DIR/com.protonphantom.app.metainfo.xml" AppDir/usr/share/metainfo/
+  - cp "$SOURCE_DIR/com.protonphantom.app.png" AppDir/usr/share/icons/hicolor/256x256/apps/
+  - cp "$SOURCE_DIR/com.protonphantom.app.png" AppDir/.DirIcon
+  - cp "$SOURCE_DIR/THIRD_PARTY_NOTICES.md" AppDir/usr/share/doc/proton-phantom/
+  - cp "$SOURCE_DIR/../LICENSE" AppDir/usr/share/doc/proton-phantom/
+
+AppDir:
+  path: ./AppDir
+  after_bundle: |
+    for tool in cabextract unzip 7z 7za 7zr 7zz curl wget; do
+      if [ -x "$TARGET_APPDIR/usr/bin/$tool" ] && [ ! -L "$TARGET_APPDIR/usr/bin/$tool" ]; then
+        mv "$TARGET_APPDIR/usr/bin/$tool" "$TARGET_APPDIR/usr/bin/$tool.bin"
+        ln -s "../lib/proton-phantom/helper.sh" "$TARGET_APPDIR/usr/bin/$tool"
+      fi
+    done
+    mkdir -p "$TARGET_APPDIR/etc/ssl/certs"
+    cat "$TARGET_APPDIR"/usr/share/ca-certificates/mozilla/*.crt > "$TARGET_APPDIR/etc/ssl/certs/ca-certificates.crt"
+  after_runtime: |
+    for tool in cabextract unzip 7z 7za 7zr 7zz curl wget; do
+      if [ ! -f "$TARGET_APPDIR/usr/bin/$tool.bin" ]; then
+        continue
+      fi
+      if readelf -h "$TARGET_APPDIR/usr/bin/$tool.bin" >/dev/null 2>&1; then
+        "$PATCHELF" --set-interpreter /lib64/ld-linux-x86-64.so.2 "$TARGET_APPDIR/usr/bin/$tool.bin"
+      else
+        sed -i -E "s|exec /usr/lib/p7zip/([^ ]+)|exec \"\$APPDIR/usr/lib/p7zip/\1\"|" "$TARGET_APPDIR/usr/bin/$tool.bin"
+      fi
+      if [ -x "$TARGET_APPDIR/usr/lib/p7zip/$tool" ]; then
+        "$PATCHELF" --set-interpreter /lib64/ld-linux-x86-64.so.2 "$TARGET_APPDIR/usr/lib/p7zip/$tool"
+      fi
+    done
+    cp "$TARGET_APPDIR/usr/lib/proton-phantom/launcher.py" "$TARGET_APPDIR/usr/lib/proton-phantom/launcher.app.py"
+    cp "$SOURCE_DIR/generate-pixbuf-cache.py" "$TARGET_APPDIR/usr/lib/proton-phantom/launcher.py"
+    (cd "$TARGET_APPDIR" && ./AppRun)
+    mv "$TARGET_APPDIR/usr/lib/proton-phantom/launcher.app.py" "$TARGET_APPDIR/usr/lib/proton-phantom/launcher.py"
+  app_info:
+    id: com.protonphantom.app
+    name: proton-phantom
+    icon: com.protonphantom.app
+    version: '{{APP_VERSION}}'
+    exec: usr/bin/python3
+    exec_args: '$APPDIR/usr/lib/proton-phantom/launcher.py $@'
+  apt:
+    arch: amd64
+    sources:
+      - sourceline: 'deb [arch=amd64] https://deb.debian.org/debian bookworm main'
+        key_url: 'https://ftp-master.debian.org/keys/archive-key-12.asc'
+      - sourceline: 'deb [arch=amd64] https://deb.debian.org/debian bookworm-updates main'
+        key_url: 'https://ftp-master.debian.org/keys/archive-key-12.asc'
+      - sourceline: 'deb [arch=amd64] https://security.debian.org/debian-security bookworm-security main'
+        key_url: 'https://ftp-master.debian.org/keys/archive-key-12.asc'
+    include:
+      - python3
+      - python3-gi
+      - gir1.2-gtk-4.0
+      - gir1.2-gdkpixbuf-2.0
+      - librsvg2-common
+      - shared-mime-info
+      - adwaita-icon-theme
+      - hicolor-icon-theme
+      - fonts-cantarell
+      - ca-certificates
+      - libgl1
+      - libegl1
+      - libvulkan1
+      - libselinux1
+      - cabextract
+      - unzip
+      - p7zip-full
+      - curl
+      - wget
+    exclude: []
+  files:
+    exclude:
+      - usr/share/man
+      - usr/share/doc
+      - usr/share/locale
+  runtime:
+    path_mappings:
+      - /usr/share/fontconfig:$APPDIR/usr/share/fontconfig
+    env:
+      PATH: '${APPDIR}/usr/bin:${PATH}'
+      PYTHONHOME: '${APPDIR}/usr'
+      PYTHONPATH: '${APPDIR}/usr/lib/python3/dist-packages:${APPDIR}/usr/lib/proton-phantom'
+      GI_TYPELIB_PATH: '${APPDIR}/usr/lib/x86_64-linux-gnu/girepository-1.0'
+      LD_LIBRARY_PATH: '${APPDIR}/usr/lib/x86_64-linux-gnu:${APPDIR}/lib/x86_64-linux-gnu'
+      GDK_PIXBUF_MODULEDIR: '${APPDIR}/usr/lib/x86_64-linux-gnu/gdk-pixbuf-2.0/2.10.0/loaders'
+      GDK_PIXBUF_MODULE_FILE: '${APPDIR}/usr/lib/x86_64-linux-gnu/gdk-pixbuf-2.0/2.10.0/loaders.cache'
+      XDG_DATA_DIRS: '${APPDIR}/usr/share:/usr/local/share:/usr/share'
+      FONTCONFIG_PATH: '${APPDIR}/etc/fonts'
+      SSL_CERT_FILE: '${APPDIR}/etc/ssl/certs/ca-certificates.crt'
+      SSL_CERT_DIR: '${APPDIR}/etc/ssl/certs'
+
+AppImage:
+  arch: x86_64
+  update-information: None
+  sign-key: None
+  file_name: 'Proton-Phantom-{{APP_VERSION}}-x86_64.AppImage'

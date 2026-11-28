@@ -1,0 +1,72 @@
+window, .background { background: #0d1016; color: #f2f3f5; }
+* { font-family: "Inter", "Cantarell", "Adwaita Sans", sans-serif; }
+.sidebar { background: #090c11; border-right: 1px solid #20252e; }
+.brand-name { font-size: 16px; font-weight: 800; letter-spacing: 0.8px; }
+.brand-subtitle, .eyebrow { color: #89919f; font-size: 10px; font-weight: 700; letter-spacing: 1.8px; }
+.nav-button { background: transparent; border: 0; border-radius: 10px; color: #9da5b2; padding: 12px 14px; margin: 2px 12px; font-weight: 600; }
+.nav-button:hover { background: #141922; color: #ffffff; }
+.nav-button.active { background: #242028; color: #ff8178; }
+.nav-button.active image { color: #ff7169; }
+.sidebar-footer { background: #11161d; border: 1px solid #202832; border-radius: 12px; padding: 12px; }
+.page { background: #0d1016; }
+.page-title { font-size: 30px; font-weight: 760; letter-spacing: -0.8px; }
+.page-subtitle { color: #929ba9; font-size: 14px; }
+.section-title { font-size: 18px; font-weight: 700; letter-spacing: -0.2px; }
+.card, .stat-card, .diagnostic-card, .backup-card, .form-card { background: #141920; border: 1px solid #252c36; border-radius: 14px; }
+.card:hover { border-color: #37414e; }
+.stat-value { font-size: 27px; font-weight: 750; }
+.stat-label { color: #8f98a7; font-size: 12px; }
+.stat-icon { background: #24222a; border-radius: 10px; color: #ff786f; padding: 10px; }
+.primary-button { background: #ff6e66; color: #161114; border: 0; border-radius: 9px; padding: 10px 17px; font-weight: 750; }
+.primary-button:hover { background: #ff857c; }
+.primary-button:disabled { background: #4a383b; color: #8f7d80; }
+.secondary-button { background: #1b212a; color: #e8ebef; border: 1px solid #303946; border-radius: 9px; padding: 9px 15px; font-weight: 600; }
+.secondary-button:hover { background: #252e39; border-color: #465363; }
+.ghost-button { background: transparent; color: #aab3c0; border: 0; border-radius: 8px; padding: 8px 11px; }
+.ghost-button:hover { background: #1b2129; color: white; }
+.danger-button { color: #ff8a82; }
+.hero { border-radius: 18px; background: #1b222b; }
+.hero-shade { border-radius: 18px; background: linear-gradient(90deg, rgba(9,12,17,0.98) 0%, rgba(9,12,17,0.82) 42%, rgba(9,12,17,0.15) 100%); }
+.hero-title { font-size: 30px; font-weight: 800; letter-spacing: -0.7px; }
+.hero-description { color: #c0c7d1; font-size: 13px; }
+.badge { background: #24322f; color: #75e7cb; border-radius: 6px; padding: 4px 8px; font-size: 10px; font-weight: 750; }
+.badge-coral { background: #382329; color: #ff9188; }
+.badge-neutral { background: #242a33; color: #b2bbc7; }
+.game-card { background: #141920; color: #f2f3f5; border: 1px solid #252c36; border-radius: 13px; padding: 0; }
+.game-card:hover { border-color: #ff766d; background: #181e26; }
+.game-cover { border-radius: 12px 12px 0 0; background: #202732; }
+.game-name { font-size: 13px; font-weight: 650; }
+.muted { color: #8e98a6; }
+.small { font-size: 11px; }
+.caption { font-size: 12px; color: #98a2b0; }
+.accent { color: #ff7d74; }
+.mint { color: #68ddc1; }
+.entry, entry, search entry { background: #0f1319; border: 1px solid #2a323e; border-radius: 9px; padding: 9px 11px; color: #eef0f4; caret-color: #ff776e; }
+.entry:focus, entry:focus { border-color: #d76260; box-shadow: 0 0 0 2px rgba(255,110,102,0.12); }
+dropdown, dropdown button, combobox { background: #11161d; border: 1px solid #2a323e; border-radius: 9px; padding: 5px 9px; color: #eef0f4; }
+dropdown popover, popover, popover.menu { background: #171d25; color: #eef0f4; border: 1px solid #303946; }
+popover listview, popover listview row, popover scrolledwindow { background: #171d25; color: #eef0f4; }
+popover listview row:hover, popover listview row:selected { background: #29333f; color: #ffffff; }
+switch { background: #343b47; border-radius: 14px; }
+switch slider { background: #d6dae0; border-radius: 50%; }
+switch:checked { background: #e86561; }
+switch:checked slider { background: white; }
+.field-label { font-size: 12px; font-weight: 650; color: #d6dbe2; }
+.field-help { color: #7f8997; font-size: 11px; }
+.separator { background: #252c36; min-height: 1px; }
+.status-dot { border-radius: 50%; min-width: 8px; min-height: 8px; }
+.status-ok { color: #62d9b9; }
+.status-warning { color: #efb763; }
+.status-error { color: #ff766e; }
+.status-neutral { color: #8b96a5; }
+.diagnostic-icon { border-radius: 10px; padding: 10px; background: #1e252e; }
+.toast { background: #edf0f4; color: #151920; border-radius: 10px; padding: 12px 18px; box-shadow: 0 8px 30px rgba(0,0,0,0.4); font-weight: 600; }
+.empty-state { background: #12171e; border: 1px dashed #313a47; border-radius: 16px; }
+.cover-placeholder { background: linear-gradient(145deg, #2b2330, #172a30); border-radius: 12px 12px 0 0; }
+.cover-initials { font-size: 34px; font-weight: 800; color: rgba(255,255,255,0.55); }
+.list-row { background: #131820; color: #f2f3f5; border: 1px solid #242c36; border-radius: 11px; padding: 10px 12px; }
+.link { color: #71d9c0; }
+scrollbar { background: transparent; }
+scrollbar slider { background: #333c48; border-radius: 6px; min-width: 7px; }
+.check-button, checkbutton { color: #d6dbe2; }
+.dialog-card { background: #151b23; border-radius: 16px; padding: 22px; }

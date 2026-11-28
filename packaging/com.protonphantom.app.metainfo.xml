@@ -1,0 +1,103 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<component type="desktop-application">
+  <id>com.protonphantom.app</id>
+  <name>Proton Phantom</name>
+  <summary>Assistente de compatibilidade para jogos Steam no Linux</summary>
+  <summary xml:lang="en">Compatibility assistant for Steam games on Linux</summary>
+  <developer id="com.protonphantom">
+    <name>Proton Phantom</name>
+  </developer>
+  <project_license>MIT</project_license>
+  <url type="homepage">https://github.com/juneszxdecv/Protonphantom</url>
+  <launchable type="desktop-id">com.protonphantom.app.desktop</launchable>
+  <metadata_license>CC0-1.0</metadata_license>
+  <description>
+    <p>Configure perfis de Proton, investigue problemas comuns, proteja prefixos e saves e exporte relatórios de suporte com privacidade.</p>
+    <p>Compatível com bibliotecas Steam locais, múltiplas versões de Proton e dados de Steam Cloud e Steam Input.</p>
+    <p xml:lang="en">Configure Proton profiles, investigate common issues, protect prefixes and saves, and export privacy-conscious support reports.</p>
+    <p xml:lang="en">Works with local Steam libraries, multiple Proton versions, and Steam Cloud and Steam Input data.</p>
+  </description>
+  <categories>
+    <category>Utility</category>
+    <category>Game</category>
+  </categories>
+  <content_rating type="oars-1.1"/>
+  <releases>
+    <release version="0.6.0" date="2026-11-28">
+      <description>
+        <p>Projeto totalmente gratuito e open source sob licença MIT, sem edições pagas ou limites de perfis.</p>
+        <p>Downloads verificados de Proton-GE, Proton-CachyOS e Wine-GE, dependências com Winetricks e gerenciamento de runtimes EAC/BattlEye.</p>
+        <p xml:lang="en">Fully free and open source under the MIT license, with no paid editions or profile limits.</p>
+        <p xml:lang="en">Verified Proton-GE, Proton-CachyOS and Wine-GE downloads, Winetricks dependencies and EAC/BattlEye runtime management.</p>
+      </description>
+    </release>
+    <release version="0.5.0" date="2026-11-28">
+      <description>
+        <p>Interface em português e inglês, com textos mais amigáveis.</p>
+        <p>Opções por jogo para GameMode, Gamescope, limite de FPS e frame generation experimental, com download verificado e avisos de segurança.</p>
+        <p xml:lang="en">Portuguese and English interface with friendlier wording.</p>
+        <p xml:lang="en">Per-game options for GameMode, Gamescope, FPS limits and experimental frame generation, with verified downloads and safety warnings.</p>
+      </description>
+    </release>
+    <release version="0.4.6" date="2026-11-26">
+      <description>
+        <p>MangoHud ausente não impede mais a inicialização dos jogos.</p>
+      </description>
+    </release>
+    <release version="0.4.5" date="2026-11-26">
+      <description>
+        <p>Identificadores internos corretos do CompatToolMapping para a Steam iniciar jogos com Proton.</p>
+      </description>
+    </release>
+    <release version="0.4.4" date="2026-11-26">
+      <description>
+        <p>Ambiente mínimo para comandos externos e inicialização segura pela URI do desktop.</p>
+      </description>
+    </release>
+    <release version="0.4.3" date="2026-11-26">
+      <description>
+        <p>Reparo de bibliotecas nativas OpenAL e PNG e lançamento pela integração URI do desktop.</p>
+      </description>
+    </release>
+    <release version="0.4.2" date="2026-11-26">
+      <description>
+        <p>Inicialização de jogos pela integração URI do desktop, com fallback xdg-open.</p>
+      </description>
+    </release>
+    <release version="0.4.1" date="2026-11-26">
+      <description>
+        <p>Preferência por Proton já instalado para evitar downloads desnecessários.</p>
+      </description>
+    </release>
+    <release version="0.4.0" date="2026-11-26">
+      <description>
+        <p>Recomendação por consenso de relatórios, instalação da versão escolhida e lançamento após a Steam estar pronta.</p>
+      </description>
+    </release>
+    <release version="0.3.2" date="2026-11-25">
+      <description>
+        <p>Abertura da Steam sem pipe obsoleto e saída limpa pelo PID mestre.</p>
+      </description>
+    </release>
+    <release version="0.3.1" date="2026-11-25">
+      <description>
+        <p>Fallback de desligamento da Steam e inicialização confirmada do jogo com o novo Proton.</p>
+      </description>
+    </release>
+    <release version="0.3.0" date="2026-11-25">
+      <description>
+        <p>Recomendação automática de Proton, instalação pela Steam e inicialização do jogo após autorização.</p>
+      </description>
+    </release>
+    <release version="0.2.1" date="2026-11-25">
+      <description>
+        <p>Miniaturas e capas com maior nitidez e proporção correta em telas grandes.</p>
+      </description>
+    </release>
+    <release version="0.2.0" date="2026-11-25">
+      <description>
+        <p>Steam Cloud, temas, dados opcionais da ProtonDB e backups automáticos antes da troca de Proton.</p>
+      </description>
+    </release>
+  </releases>
+</component>

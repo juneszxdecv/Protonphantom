@@ -1,0 +1,20 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "proton-phantom"
+version = "0.6.0"
+description = "Assistente nativo de compatibilidade para jogos Steam no Linux"
+license = {text = "MIT"}
+requires-python = ">=3.11"
+dependencies = []
+
+[project.scripts]
+proton-phantom = "proton_phantom.app:main"
+
+[tool.setuptools.packages.find]
+include = ["proton_phantom*"]
+
+[tool.setuptools.package-data]
+proton_phantom = ["assets/*"]

@@ -1,0 +1,17 @@
+app-id: com.protonphantom.app
+runtime: org.gnome.Platform
+runtime-version: '48'
+sdk: org.gnome.Sdk
+command: proton-phantom
+finish-args:
+  - --share=ipc
+  - --share=network
+  - --socket=fallback-x11
+  - --socket=wayland
+  - --filesystem=home
+buildsystem: simple
+build-commands:
+  - python3 install.py --prefix /app
+sources:
+  - type: dir
+    path: ..
