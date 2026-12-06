@@ -17,12 +17,15 @@ from .graphics import LSFG_SOURCE_URL, FrameGenerationService, tool_available
 from .i18n import current_language, set_language, tr
 from .models import BackupRecord, Diagnostic, Game, Profile
 from .optimizer import GameOptimizer, OptimizationCancelled, OptimizationPlan, OptimizationResult
+from .performance_ui import PerformancePanel
+from .pc_optimizer_ui import PCOptimizerPanel
 from .reports import export_support_package
 from .runner_ui import RunnerPanel
 from .steam import SteamLibrary
 from .storage import ProfileStore, SettingsStore, config_dir, data_dir
 from .system import DiagnosticsService, SystemInfo, collect_system_info
 from .themes import THEMES, theme_css
+from .updates_ui import UpdateNotifier
 from .widgets import (
     backdrop_picture, box, button, clear, game_dropdown, heading, icon,
     label, margins, scaled_picture,
@@ -66,6 +69,9 @@ class PhantomWindow(Gtk.ApplicationWindow):
         self.community_attempted: set[str] = set()
         self.system_info: SystemInfo = collect_system_info()
         self.diagnostics_service = DiagnosticsService(self.system_info)
+        self.performance_panel = PerformancePanel(self)
+        self.pc_optimizer_panel = PCOptimizerPanel(self)
+        self.optimizer.monitor = self.performance_panel.monitor
         self.games: list[Game] = []
         self.current_game: Game | None = None
         self.current_diagnostics: list[Diagnostic] = []
@@ -75,6 +81,8 @@ class PhantomWindow(Gtk.ApplicationWindow):
         self.backup_widgets: dict = {}
         self._build_shell()
         self._load_library()
+        self.update_notifier = UpdateNotifier(self)
+        self.update_notifier.schedule()
 
     def _build_shell(self) -> None:
         self.overlay = Gtk.Overlay()
@@ -89,7 +97,7 @@ class PhantomWindow(Gtk.ApplicationWindow):
         self.stack.set_vexpand(True)
         root.append(self.stack)
         self.pages: dict[str, Gtk.Box] = {}
-        for name in ["dashboard", "library", "detail", "runners", "diagnostics", "backups", "settings"]:
+        for name in ["dashboard", "library", "detail", "runners", "performance", "pc-optimization", "diagnostics", "backups", "settings"]:
             page = box(True, css="page")
             self.pages[name] = page
             self.stack.add_named(page, name)
@@ -122,6 +130,8 @@ class PhantomWindow(Gtk.ApplicationWindow):
             ("dashboard", "Visão geral", "view-grid-symbolic"),
             ("library", "Biblioteca", "applications-games-symbolic"),
             ("runners", "Runners", "applications-engineering-symbolic"),
+            ("performance", "Desempenho", "utilities-system-monitor-symbolic"),
+            ("pc-optimization", "Otimização", "speedometer-symbolic"),
             ("diagnostics", "Diagnóstico", "system-search-symbolic"),
             ("backups", "Backups", "document-save-symbolic"),
         ]
@@ -180,6 +190,8 @@ class PhantomWindow(Gtk.ApplicationWindow):
         self._build_library()
         self._build_detail()
         self.runner_panel.build()
+        self.performance_panel.build()
+        self.pc_optimizer_panel.build()
         self._build_diagnostics()
         self._build_backups()
         self._build_settings()
@@ -192,6 +204,10 @@ class PhantomWindow(Gtk.ApplicationWindow):
             self._build_detail()
         elif name == "runners":
             self.runner_panel.refresh()
+        elif name == "performance":
+            self.performance_panel.build()
+        elif name == "pc-optimization":
+            self.pc_optimizer_panel.build()
         elif name == "backups":
             self._build_backups()
         elif name == "diagnostics":
@@ -507,11 +523,23 @@ class PhantomWindow(Gtk.ApplicationWindow):
             profile.mangohud,
             "mangohud",
         )
-        fsr = self._switch_row("AMD FSR em tela cheia", "Funciona com Proton compatível. Não adiciona FSR a jogos sem suporte.", profile.fsr)
-        for row in [gpu, mangohud, fsr]:
+        fsr = self._switch_row("FSR pelo Proton", "Escala jogos em tela cheia com Proton compatível, mesmo sem FSR nativo. Se não funcionar, experimente o FSR externo.", profile.fsr and profile.fsr_backend == "proton")
+        fsr_external = self._tool_switch_row(
+            "FSR externo pelo Gamescope",
+            "Escala o jogo fora dele, sem precisar de suporte nativo. O Gamescope é ativado automaticamente." if tool_available("gamescope") else "Requer Gamescope instalado pela sua distribuição. Sem ele, o FSR externo não é ativado.",
+            profile.fsr and profile.fsr_backend == "gamescope",
+            "gamescope",
+        )
+        fsr_resolution_values = ["960 × 540", "1280 × 720", "1280 × 800", "1600 × 900", "1920 × 1080"]
+        fsr_resolution = Gtk.DropDown.new_from_strings(fsr_resolution_values)
+        fsr_resolution.set_selected(fsr_resolution_values.index(profile.fsr_resolution))
+        for row in [gpu, mangohud]:
             form.append(row)
         form.append(label("Desempenho e imagem", "section-title"))
         form.append(label("Ajustes para deixar o jogo mais fluido e aproveitar melhor seu PC.", "caption", wrap=True))
+        form.append(fsr)
+        form.append(fsr_external)
+        form.append(self._field("Resolução interna do FSR externo", "Menor resolução melhora o desempenho e reduz a nitidez. A saída usa a Resolução preferida ou a tela nativa.", fsr_resolution))
         gamemode = self._tool_switch_row(
             "Priorizar o jogo com GameMode",
             "O GameMode ajusta o sistema para dar prioridade ao jogo." if tool_available("gamemoderun") else "GameMode não está instalado neste PC.",
@@ -524,12 +552,29 @@ class PhantomWindow(Gtk.ApplicationWindow):
             profile.gamescope,
             "gamescope",
         )
+        def sync_fsr(*_args) -> None:
+            external_active = fsr_external.switch_widget.get_active()
+            if external_active:
+                fsr.switch_widget.set_active(False)
+                gamescope.switch_widget.set_active(True)
+            gamescope.switch_widget.set_sensitive(tool_available("gamescope") and not external_active)
+            fsr_resolution.set_sensitive(tool_available("gamescope") and external_active)
+
+        fsr.switch_widget.connect("notify::active", lambda *_: fsr_external.switch_widget.set_active(False) if fsr.switch_widget.get_active() else None)
+        fsr_external.switch_widget.connect("notify::active", sync_fsr)
+        sync_fsr()
         form.append(gamemode)
         form.append(gamescope)
         fps_values = [0, 30, 40, 45, 60, 90, 120, 144]
         fps_limit = Gtk.DropDown.new_from_strings([tr("Sem limite")] + [f"{value} FPS" for value in fps_values[1:]])
         fps_limit.set_selected(fps_values.index(profile.fps_limit) if profile.fps_limit in fps_values else 0)
         form.append(self._field("Limite de FPS", "Funciona no DXVK/VKD3D. Com Gamescope, o limite é aplicado por ele.", fps_limit))
+        monitor = self._switch_row(
+            "Analisar desempenho durante o jogo",
+            "Coleta métricas locais e gera um resumo ao fechar. Com MangoHud, também registra FPS. Nada é enviado para servidores.",
+            profile.monitor_performance,
+        )
+        form.append(monitor)
         experimental = label("FRAME GENERATION • EXPERIMENTAL", "badge")
         experimental.set_halign(Gtk.Align.START)
         form.append(experimental)
@@ -565,7 +610,10 @@ class PhantomWindow(Gtk.ApplicationWindow):
             "proton": proton, "proton_values": proton_values, "launch": launch,
             "environment": environment, "resolution": resolution, "resolutions": resolutions,
             "gpu": gpu, "mangohud": mangohud, "fsr": fsr,
+            "fsr_external": fsr_external, "fsr_resolution": fsr_resolution,
+            "fsr_resolution_values": fsr_resolution_values,
             "gamemode": gamemode, "gamescope": gamescope,
+            "monitor": monitor,
             "fps_limit": fps_limit, "fps_values": fps_values,
             "frame_generation": frame_generation,
             "frame_generation_mode": frame_generation_mode,
@@ -858,6 +906,12 @@ class PhantomWindow(Gtk.ApplicationWindow):
         elif result:
             backup = " Backup criado." if result.backup else ""
             self.notify(f"{result.plan.game.name} iniciado com {result.plan.recommendation.version}.{backup}")
+            if (
+                self.settings.get("monitor_enabled")
+                and result.plan.profile.monitor_performance
+                and not self.performance_panel.monitor.active_game
+            ):
+                self.performance_panel.start_monitor(result.plan.game)
         return False
 
     def _save_profile(self, _widget: Gtk.Button) -> None:
@@ -874,7 +928,10 @@ class PhantomWindow(Gtk.ApplicationWindow):
             resolution=widgets["resolutions"][widgets["resolution"].get_selected()],
             dedicated_gpu=widgets["gpu"].switch_widget.get_active(),
             mangohud=widgets["mangohud"].switch_widget.get_active(),
-            fsr=widgets["fsr"].switch_widget.get_active(),
+            monitor_performance=widgets["monitor"].switch_widget.get_active(),
+            fsr=widgets["fsr"].switch_widget.get_active() or widgets["fsr_external"].switch_widget.get_active(),
+            fsr_backend="gamescope" if widgets["fsr_external"].switch_widget.get_active() else "proton",
+            fsr_resolution=widgets["fsr_resolution_values"][widgets["fsr_resolution"].get_selected()],
             gamemode=widgets["gamemode"].switch_widget.get_active(),
             gamescope=widgets["gamescope"].switch_widget.get_active(),
             fps_limit=widgets["fps_values"][widgets["fps_limit"].get_selected()],
@@ -1371,6 +1428,15 @@ class PhantomWindow(Gtk.ApplicationWindow):
             "notify::active", lambda switch, *_: self.settings.set("auto_backup", switch.get_active())
         )
         protection.append(auto_backup)
+        monitor_enabled = self._switch_row(
+            "Analisar desempenho ao jogar pelo Phantom",
+            "Ao abrir o jogo pelo app, coleta métricas locais e mostra um resumo ao final. Nenhum dado é enviado.",
+            self.settings.get("monitor_enabled"),
+        )
+        monitor_enabled.switch_widget.connect(
+            "notify::active", lambda switch, *_: self.settings.set("monitor_enabled", switch.get_active())
+        )
+        protection.append(monitor_enabled)
         prefer_installed = self._switch_row(
             "Preferir Proton já instalado",
             "Evita downloads quando uma versão instalada é adequada ou não há evidência de problema.",
@@ -1394,7 +1460,20 @@ class PhantomWindow(Gtk.ApplicationWindow):
             "notify::active", lambda switch, *_: self._set_community_enabled(switch.get_active())
         )
         privacy.append(community_row)
-        privacy.append(label("Nenhum arquivo ou perfil é enviado para servidores. A consulta opcional à ProtonDB envia apenas o AppID. Relatórios são criados somente quando você exporta, com filtros para remover dados pessoais. Revise o conteúdo antes de compartilhar.", "page-subtitle", wrap=True))
+        update_row = self._switch_row(
+            "Avisar sobre novas versões",
+            "Consulta somente as releases públicas do GitHub ao abrir. Nenhum download é feito automaticamente.",
+            self.settings.get("update_notifications"),
+        )
+        update_row.switch_widget.connect(
+            "notify::active", lambda switch, *_: self.settings.set("update_notifications", switch.get_active())
+        )
+        privacy.append(update_row)
+        check_update = button("Verificar atualização agora", "secondary-button", "view-refresh-symbolic")
+        check_update.set_halign(Gtk.Align.START)
+        check_update.connect("clicked", lambda *_: self.update_notifier.check(True))
+        privacy.append(check_update)
+        privacy.append(label("Nenhum arquivo ou perfil é enviado para servidores. A consulta opcional à ProtonDB envia apenas o AppID. A busca de atualizações consulta apenas o repositório público do projeto. Relatórios são criados somente quando você exporta, com filtros para remover dados pessoais. Revise o conteúdo antes de compartilhar.", "page-subtitle", wrap=True))
         privacy.append(label(f"Proton Phantom {__version__}  •  Identidade e código originais  •  Não afiliado à Valve", "small muted"))
         content.append(privacy)
 

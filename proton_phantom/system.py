@@ -11,16 +11,70 @@ from .graphics import FrameGenerationService, tool_available
 from .models import Diagnostic, Game, Profile, SystemInfo
 
 
-def _command_output(command: list[str], timeout: int = 4) -> str:
+def _command_result(command: list[str], timeout: int = 4) -> tuple[int, str]:
     try:
         result = subprocess.run(command, capture_output=True, text=True, timeout=timeout, check=False)
-        return (result.stdout + result.stderr).strip()
+        return result.returncode, (result.stdout + result.stderr).strip()
     except (OSError, subprocess.TimeoutExpired):
-        return ""
+        return -1, ""
+
+
+def _command_output(command: list[str], timeout: int = 4) -> str:
+    return _command_result(command, timeout)[1]
+
+
+GRAPHICS_PACKAGES = {
+    "mesa", "lib32-mesa", "nvidia", "nvidia-open", "nvidia-dkms",
+    "nvidia-open-dkms", "nvidia-utils", "lib32-nvidia-utils",
+    "vulkan-radeon", "lib32-vulkan-radeon", "vulkan-intel",
+    "lib32-vulkan-intel", "vulkan-nouveau", "lib32-vulkan-nouveau",
+}
+
+
+def _collect_kernel_drivers(info: SystemInfo) -> None:
+    if not shutil.which("lspci"):
+        return
+    output = _command_output(["lspci", "-nnk"])
+    drivers = []
+    graphics_device = False
+    for line in output.splitlines():
+        if line and not line[0].isspace():
+            graphics_device = bool(re.search(r"(VGA compatible|3D controller|Display controller)", line, re.IGNORECASE))
+            continue
+        if graphics_device:
+            match = re.match(r"\s*Kernel driver in use:\s*(\S+)", line)
+            if match and match.group(1) not in drivers:
+                drivers.append(match.group(1))
+    if drivers:
+        info.driver_name = " + ".join(drivers)
+
+
+def _collect_driver_packages(info: SystemInfo) -> None:
+    if not shutil.which("pacman"):
+        return
+    status, output = _command_result(["pacman", "-Q"], timeout=8)
+    if status != 0:
+        return
+    info.driver_packages = []
+    for line in output.splitlines():
+        fields = line.split(maxsplit=1)
+        if fields and fields[0] in GRAPHICS_PACKAGES:
+            info.driver_packages.append(line.strip())
+    if not info.driver_packages:
+        return
+    status, output = _command_result(["pacman", "-Qu"], timeout=8)
+    if status not in {0, 1} or (status == 1 and output):
+        return
+    for line in output.splitlines():
+        fields = line.split()
+        if fields and fields[0] in GRAPHICS_PACKAGES and " -> " in line:
+            info.driver_updates.append(line.strip())
+    info.driver_check = "update_available" if info.driver_updates else "no_pending_updates"
 
 
 def collect_system_info() -> SystemInfo:
     info = SystemInfo(kernel=platform.release(), desktop=os.environ.get("XDG_CURRENT_DESKTOP", "Não identificado"))
+    info.cpu_threads = os.cpu_count() or 0
     os_release = Path("/etc/os-release")
     if os_release.exists():
         values = {}
@@ -49,16 +103,43 @@ def collect_system_info() -> SystemInfo:
                     devices.append(f"{fields[1]} {fields[2]}".strip())
         if devices:
             info.gpu = " + ".join(devices)
+            info.gpu_count = len(devices)
+    _collect_kernel_drivers(info)
     vulkan_paths = [Path("/usr/share/vulkan/icd.d"), Path("/usr/local/share/vulkan/icd.d")]
     info.vulkan = any(path.is_dir() and any(path.glob("*.json")) for path in vulkan_paths)
+    if shutil.which("nvidia-smi"):
+        output = _command_output(["nvidia-smi", "--query-gpu=name,memory.total,driver_version", "--format=csv,noheader"], timeout=6)
+        for line in output.splitlines():
+            values = [value.strip() for value in line.split(',')]
+            if len(values) >= 3:
+                try:
+                    info.gpu_memory_gb = max(info.gpu_memory_gb, round(float(values[1].split()[0]) / 1024, 1))
+                except ValueError:
+                    continue
+                if values[2]:
+                    info.driver = values[2]
+                    info.driver_version = values[2]
+    if not info.gpu_memory_gb:
+        for path in Path("/sys/class/drm").glob("card*/device/mem_info_vram_total"):
+            try:
+                info.gpu_memory_gb = max(info.gpu_memory_gb, round(int(path.read_text().strip()) / 1024**3, 1))
+            except (OSError, ValueError):
+                continue
     if shutil.which("glxinfo"):
         output = _command_output(["glxinfo", "-B"])
         match = re.search(r"OpenGL version string:\s*(.+)", output)
         if match:
-            info.driver = match.group(1).strip()
+            if info.driver == "Não identificado":
+                info.driver = match.group(1).strip()
+            mesa = re.search(r"\bMesa\s+([^\s]+)", match.group(1))
+            if mesa and not info.driver_version:
+                info.driver_version = mesa.group(1)
         device = re.search(r"Device:\s*(.+)", output)
         if device and info.gpu == "Não identificada":
             info.gpu = device.group(1).strip()
+    if info.driver == "Não identificado" and info.driver_name != "Não identificado":
+        info.driver = info.driver_name
+    _collect_driver_packages(info)
     return info
 
 
@@ -141,10 +222,11 @@ class DiagnosticsService:
     def _configuration(self, profile: Profile) -> Diagnostic:
         options = profile.effective_launch_options()
         conflict = "DXVK_ASYNC=1" in options and "PROTON_NO_ESYNC" not in options
+        needs_gamescope = profile.gamescope or (profile.fsr and profile.fsr_backend == "gamescope")
         missing_tools = [
             profile.mangohud and not tool_available("mangohud"),
             profile.gamemode and not tool_available("gamemoderun"),
-            profile.gamescope and not tool_available("gamescope"),
+            needs_gamescope and not tool_available("gamescope"),
         ]
         frame_generation = FrameGenerationService()
         missing_frame_generation = profile.frame_generation and not frame_generation.installed

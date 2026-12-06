@@ -37,6 +37,7 @@ class RunnerPanel:
         self.progress_bar: Gtk.ProgressBar | None = None
         self.progress_label: Gtk.Label | None = None
         self.cancel_button: Gtk.Button | None = None
+        self.activation_game: Game | None = None
 
     def update_library(self) -> None:
         self.runners.library = self.window.library
@@ -240,6 +241,35 @@ class RunnerPanel:
     def _install_runner(self, source_key: str) -> None:
         if not self._can_start():
             return
+        source = next(item for item in RUNNER_SOURCES if item.key == source_key)
+        game = self.window.current_game
+        if game:
+            detail = f"O runner será baixado e ativado no perfil de {game.name}. Se o Proton atual mudar, um backup será criado antes. A Steam pode precisar ser reiniciada."
+            accept = "Baixar e ativar"
+        else:
+            detail = "O runner será instalado na sua pasta de usuário. Nenhum jogo será alterado."
+            accept = "Instalar"
+        dialog = Gtk.MessageDialog(
+            transient_for=self.window,
+            modal=True,
+            message_type=Gtk.MessageType.QUESTION,
+            text=tr(f"Instalar {source.name}?"),
+            secondary_text=tr(detail),
+        )
+        dialog.add_button(tr("Cancelar"), Gtk.ResponseType.CANCEL)
+        dialog.add_button(tr(accept), Gtk.ResponseType.ACCEPT)
+        dialog.set_default_response(Gtk.ResponseType.CANCEL)
+
+        def chosen(source_dialog: Gtk.MessageDialog, response: int) -> None:
+            source_dialog.destroy()
+            if response == Gtk.ResponseType.ACCEPT:
+                self.activation_game = game
+                self._start_runner_download(source_key)
+
+        dialog.connect("response", chosen)
+        dialog.show()
+
+    def _start_runner_download(self, source_key: str) -> None:
         self._start_operation("Consultando a versão mais recente no GitHub...")
 
         def work() -> None:
@@ -272,6 +302,7 @@ class RunnerPanel:
         self.busy = False
         self.cancel = None
         if error:
+            self.activation_game = None
             self.build()
             self.window.notify(error)
             return False
@@ -282,6 +313,12 @@ class RunnerPanel:
             self.window.notify(f"{record.release} já estava instalado. Nenhum download foi necessário.")
         else:
             self.window.notify(f"{record.tool_name} foi instalado. Reinicie a Steam e escolha-o no perfil do jogo.")
+        game = self.activation_game
+        self.activation_game = None
+        if game:
+            profile = self.window.store.get(game.app_id, game.proton, game.launch_options)
+            profile.proton = record.tool_name
+            self.window._backup_and_apply_profile(game, profile)
         return False
 
     def _confirm_dependencies(self, game: Game) -> None:

@@ -43,7 +43,12 @@ BLOCKED_FRAME_GENERATION_GAMES = {
 
 
 def tool_available(command: str) -> bool:
-    return shutil.which(command) is not None
+    if shutil.which(command):
+        return True
+    if command == "mangohud":
+        from .tools import ToolManager
+        return ToolManager().is_installed("mangohud")
+    return False
 
 
 def lsfg_root() -> Path:

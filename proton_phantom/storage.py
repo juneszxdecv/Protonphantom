@@ -25,6 +25,8 @@ class SettingsStore:
         "community_enabled": False,
         "auto_backup": True,
         "prefer_installed": True,
+        "monitor_enabled": True,
+        "update_notifications": True,
     }
 
     def __init__(self, path: Path | None = None) -> None:

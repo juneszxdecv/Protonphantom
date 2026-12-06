@@ -7,6 +7,7 @@ from typing import Any
 
 from .graphics import BLOCKED_FRAME_GENERATION_GAMES, FrameGenerationService, tool_available
 from .i18n import tr
+from .tools import ToolManager
 
 
 @dataclass(slots=True)
@@ -40,7 +41,10 @@ class Profile:
     resolution: str = "Nativa"
     dedicated_gpu: bool = False
     mangohud: bool = False
+    monitor_performance: bool = True
     fsr: bool = False
+    fsr_backend: str = "proton"
+    fsr_resolution: str = "1280 × 720"
     gamemode: bool = False
     gamescope: bool = False
     fps_limit: int = 0
@@ -64,19 +68,34 @@ class Profile:
             profile.frame_generation_multiplier = 2
         if profile.frame_generation_multiplier not in {2, 3, 4}:
             profile.frame_generation_multiplier = 2
+        if profile.fsr_backend not in {"proton", "gamescope"}:
+            profile.fsr_backend = "proton"
+        if profile.fsr_resolution not in {"960 × 540", "1280 × 720", "1280 × 800", "1600 × 900", "1920 × 1080"}:
+            profile.fsr_resolution = "1280 × 720"
         return profile
 
     def to_dict(self) -> dict[str, Any]:
         return asdict(self)
 
+    @staticmethod
+    def _dimensions(value: str) -> tuple[str, str] | None:
+        try:
+            width, height = [part.strip() for part in value.split("×", 1)]
+            if int(width) <= 0 or int(height) <= 0:
+                return None
+            return width, height
+        except ValueError:
+            return None
+
     def effective_launch_options(self) -> str:
         parts: list[str] = []
         if self.dedicated_gpu:
             parts.extend(["DRI_PRIME=1", "__NV_PRIME_RENDER_OFFLOAD=1", "__GLX_VENDOR_LIBRARY_NAME=nvidia"])
-        use_gamescope = self.gamescope and tool_available("gamescope")
+        external_fsr = self.fsr and self.fsr_backend == "gamescope"
+        use_gamescope = tool_available("gamescope") and (self.gamescope or external_fsr)
         if self.fps_limit > 0 and not use_gamescope:
             parts.extend([f"DXVK_FRAME_RATE={self.fps_limit}", f"VKD3D_FRAME_RATE={self.fps_limit}"])
-        if self.fsr:
+        if self.fsr and not external_fsr:
             parts.extend(["WINE_FULLSCREEN_FSR=1", "WINE_FULLSCREEN_FSR_STRENGTH=2"])
         if self.frame_generation and self.app_id not in BLOCKED_FRAME_GENERATION_GAMES:
             parts.extend(FrameGenerationService().launch_environment(
@@ -86,19 +105,29 @@ class Profile:
         if self.environment.strip():
             parts.append(self.environment.strip())
         if self.mangohud and tool_available("mangohud"):
-            parts.append("mangohud")
+            tools = ToolManager()
+            parts.extend(tools.environment(self.app_id, self.monitor_performance))
+            launcher = tools.launcher_path()
+            if launcher:
+                parts.append(shlex.quote(str(launcher)))
         if self.gamemode and tool_available("gamemoderun"):
             parts.append("gamemoderun")
         if use_gamescope:
             gamescope = ["gamescope"]
-            if self.resolution != "Nativa":
-                try:
-                    width, height = [value.strip() for value in self.resolution.split("×", 1)]
-                    int(width)
-                    int(height)
+            if external_fsr:
+                dimensions = self._dimensions(self.fsr_resolution)
+                if dimensions:
+                    width, height = dimensions
+                    gamescope.extend(["-w", width, "-h", height, "--filter", "fsr", "-f"])
+                output = self._dimensions(self.resolution) if self.resolution != "Nativa" else None
+                if output:
+                    width, height = output
+                    gamescope.extend(["-W", width, "-H", height])
+            elif self.resolution != "Nativa":
+                dimensions = self._dimensions(self.resolution)
+                if dimensions:
+                    width, height = dimensions
                     gamescope.extend(["-w", width, "-h", height, "-W", width, "-H", height, "-f"])
-                except ValueError:
-                    pass
             if self.fps_limit > 0:
                 gamescope.extend(["-r", str(self.fps_limit)])
             gamescope.append("--")
@@ -155,6 +184,14 @@ class SystemInfo:
     cpu: str = ""
     gpu: str = "Não identificada"
     memory_gb: float = 0
+    cpu_threads: int = 0
+    gpu_memory_gb: float = 0
+    gpu_count: int = 1
     vulkan: bool = False
     driver: str = "Não identificado"
+    driver_name: str = "Não identificado"
+    driver_version: str = ""
+    driver_packages: list[str] = field(default_factory=list)
+    driver_updates: list[str] = field(default_factory=list)
+    driver_check: str = "unknown"
     extra: dict[str, Any] = field(default_factory=dict)

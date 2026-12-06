@@ -82,6 +82,7 @@ class GameOptimizer:
         self.profiles = profiles
         self.community = community
         self.frame_generation = FrameGenerationService()
+        self.monitor = None
         self.prefer_installed = prefer_installed
         self.uri_opener = self._open_desktop_uri
         self.pulse = PulseService()
@@ -311,7 +312,7 @@ class GameOptimizer:
         )
         if unchanged:
             progress("launch", f"{recommendation.version} já está ativo. Iniciando {game.name}...")
-            self._launch_game(game, cancel)
+            self._launch_game(game, cancel, plan.profile)
             self._log(f"CONCLUÍDO {game.app_id}")
             return OptimizationResult(plan=plan, backup=None)
         backup: BackupRecord | None = None
@@ -342,7 +343,7 @@ class GameOptimizer:
             game.launch_options = plan.profile.effective_launch_options()
             self._check_cancel(cancel)
             progress("launch", f"Abrindo {game.name} com {recommendation.version}...")
-            self._launch_game(game, cancel)
+            self._launch_game(game, cancel, plan.profile)
             launched = True
         except Exception:
             if shutdown_complete and not launched:
@@ -351,7 +352,9 @@ class GameOptimizer:
         self._log(f"CONCLUÍDO {game.app_id}")
         return OptimizationResult(plan=plan, backup=backup)
 
-    def _launch_game(self, game: Game, cancel: threading.Event) -> None:
+    def _launch_game(self, game: Game, cancel: threading.Event, profile: Profile) -> None:
+        if self.monitor and profile.monitor_performance:
+            self.monitor.prepare_launch(game.app_id)
         self._start_process(["steam"])
         self._wait_for_steam_ready(cancel)
         self._open_steam_uri(game.app_id)

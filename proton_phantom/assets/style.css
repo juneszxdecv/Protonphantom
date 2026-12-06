@@ -14,6 +14,8 @@ window, .background { background: #0d1016; color: #f2f3f5; }
 .section-title { font-size: 18px; font-weight: 700; letter-spacing: -0.2px; }
 .card, .stat-card, .diagnostic-card, .backup-card, .form-card { background: #141920; border: 1px solid #252c36; border-radius: 14px; }
 .card:hover { border-color: #37414e; }
+.performance-card { padding: 18px; }
+.performance-stat { padding: 12px; }
 .stat-value { font-size: 27px; font-weight: 750; }
 .stat-label { color: #8f98a7; font-size: 12px; }
 .stat-icon { background: #24222a; border-radius: 10px; color: #ff786f; padding: 10px; }

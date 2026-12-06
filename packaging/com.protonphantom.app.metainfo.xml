@@ -23,6 +23,54 @@
   </categories>
   <content_rating type="oars-1.1"/>
   <releases>
+    <release version="0.12.0" date="2026-12-06">
+      <description>
+        <p>Aviso opcional de novas releases do GitHub, com escolha do usuário antes de qualquer download.</p>
+        <p>AppImage separado, checksum SHA-256 obrigatório, validação executável, cancelamento e preservação da versão atual.</p>
+        <p xml:lang="en">Optional notification of new GitHub releases, with user approval before any download.</p>
+        <p xml:lang="en">Separate AppImage, mandatory SHA-256 checksum, executable validation, cancellation and preservation of the current version.</p>
+      </description>
+    </release>
+    <release version="0.11.0" date="2026-12-06">
+      <description>
+        <p>FSR externo pelo Gamescope para jogos sem suporte nativo, com resolução interna e de saída configuráveis.</p>
+        <p>Escolha exclusiva entre FSR do Proton e Gamescope, com ativação somente quando a ferramenta está instalada.</p>
+        <p xml:lang="en">External FSR through Gamescope for games without native support, with configurable internal and output resolutions.</p>
+        <p xml:lang="en">Exclusive choice between Proton FSR and Gamescope, enabled only when the tool is installed.</p>
+      </description>
+    </release>
+    <release version="0.10.0" date="2026-12-06">
+      <description>
+        <p>Limpeza opcional de caches de navegadores, Discord, Spotify, miniaturas, AUR, Winetricks, temporários antigos e lixeira.</p>
+        <p>Medição por categoria, bloqueio com apps em uso, seleção sem padrão e confirmação permanente. Jogos, saves, prefixos e shaders ficam excluídos.</p>
+        <p xml:lang="en">Optional cleanup of browser, Discord and Spotify caches, thumbnails, AUR, Winetricks, old temporary files and trash.</p>
+        <p xml:lang="en">Per-category sizes, blocking while apps are running, no default selection and permanent-deletion confirmation. Games, saves, prefixes and shaders are excluded.</p>
+      </description>
+    </release>
+    <release version="0.9.0" date="2026-12-06">
+      <description>
+        <p>Nova área de Otimização com uso de CPU, RAM, swap, pressão no disco e ranking dos programas que mais pesam.</p>
+        <p>Recomendações locais e encerramento opcional de apps conhecidos selecionados pelo usuário, sempre com confirmação e sem sudo.</p>
+        <p xml:lang="en">New Optimization page with CPU, RAM, swap, disk pressure and a ranking of demanding programs.</p>
+        <p xml:lang="en">Local recommendations and optional closing of known apps selected by the user, always with confirmation and without sudo.</p>
+      </description>
+    </release>
+    <release version="0.8.0" date="2026-12-06">
+      <description>
+        <p>Ficha do PC com CPU, threads, RAM, GPUs, VRAM, distribuição, kernel e área de trabalho.</p>
+        <p>Driver de vídeo ativo, versão, pacotes instalados e atualizações pendentes registradas pelo pacman, sem alterar o sistema.</p>
+        <p xml:lang="en">PC specifications including CPU, threads, RAM, GPUs, VRAM, distribution, kernel and desktop.</p>
+        <p xml:lang="en">Active graphics driver, version, installed packages and pending updates recorded by pacman, without changing the system.</p>
+      </description>
+    </release>
+    <release version="0.7.0" date="2026-12-06">
+      <description>
+        <p>Análise local do jogo e do PC, presets gráficos recomendados e orientações sobre opções seguras.</p>
+        <p>Download opcional e ativação do MangoHud, monitoramento da sessão e estatísticas com dicas depois de jogar.</p>
+        <p xml:lang="en">Local game and PC analysis, recommended graphics presets and guidance on safe options.</p>
+        <p xml:lang="en">Optional MangoHud download and activation, session monitoring and post-game statistics and tips.</p>
+      </description>
+    </release>
     <release version="0.6.0" date="2026-11-28">
       <description>
         <p>Projeto totalmente gratuito e open source sob licença MIT, sem edições pagas ou limites de perfis.</p>
